@@ -12,7 +12,7 @@ import pytest
 
 from dice.io.results import column_unit, results_column
 
-from dice.analysis.simulation import run_monte_carlo_simulation
+from dice.analysis.simulation import run_monte_carlo_simulation, seeded_results_agree
 from dice.analysis.statistics import analyze_simulation_results
 from dice.io.parameters import open_parameters
 from dice.io.results import (
@@ -25,6 +25,7 @@ from dice.io.results import (
 from dice.models.parameters import OutputUnitPreferences
 from dice.models.results import MonteCarloOutput
 from dice.models.parameters import simulation_parameters_from_dict
+from seeded_results import assert_seeded_results_agree
 from summary_text import last_line, result_block, row_after, summary_values
 
 EXAMPLES_DIR = Path(__file__).parent.parent / 'data' / 'examples'
@@ -395,9 +396,11 @@ class TestSummaryRecordsWhatReproducesIt:
         assert self._simulate(quick_test_parameters, first).seed == "SeedSequence(entropy=41, spawn_key=(0,))"
 
         again = self._simulate(quick_test_parameters, np.random.SeedSequence(entropy=41, spawn_key=(1,)))
-        np.testing.assert_array_equal(again.d_estimates('wls'), of_second.d_estimates('wls'))
+        # Within floating-point rounding, which varies the last digit of a few
+        # fitted values on Intel Macs; another seed differs by far more.
+        assert_seeded_results_agree(again.d_estimates('wls'), of_second.d_estimates('wls'))
         parent = self._simulate(quick_test_parameters, 41)
-        assert not np.array_equal(parent.d_estimates('wls'), of_second.d_estimates('wls'))
+        assert not seeded_results_agree(parent.d_estimates('wls'), of_second.d_estimates('wls'))
 
     def test_seed_sequence_of_several_integers_is_not_recorded_as_unseeded(self, quick_test_parameters, tmp_path):
         result = self._simulate(quick_test_parameters, np.random.SeedSequence([1, 2]))

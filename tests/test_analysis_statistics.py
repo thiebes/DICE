@@ -11,6 +11,7 @@ from dice.analysis.statistics import (
     calculate_confidence_intervals,
 )
 from dice.models.results import RunResult, MonteCarloOutput
+from dice.analysis.simulation import seeded_results_agree
 from seeded_results import assert_seeded_results_agree
 
 
@@ -564,7 +565,9 @@ class TestStandardDeviationInterval:
         # varies the last digit of a few fitted values on Intel Macs.
         assert_seeded_results_agree(
             analyze_simulation_results(simulate(17))['accuracy']['wls']['std_interval'], first)
-        assert analyze_simulation_results(simulate(18))['accuracy']['wls']['std_interval'] != first
+        # Another seed gives another interval, by far more than rounding.
+        assert not seeded_results_agree(analyze_simulation_results(simulate(18))['accuracy']['wls']['std_interval'],
+                                        first)
 
     def test_interval_is_the_percentile_interval_of_the_resampled_deviations(self, seeded_quick_test):
         from dice.analysis.statistics import standard_deviation_interval
