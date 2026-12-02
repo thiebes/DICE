@@ -147,13 +147,13 @@ sha256sum -c --ignore-missing SHA256SUMS.txt
 
 On macOS and Linux, a match prints the file name followed by `OK`. Any other result, such as `FAILED` or `MISMATCH`, means that the file is damaged or is not the released file. Delete it and download it again.
 
-`SHA256SUMS.txt` is uploaded with the files it lists, so it shows that a download is complete and undamaged, not where the file came from. For that, every file of the release has build provenance: a signed record of the workflow run that built it. With the [GitHub CLI](https://cli.github.com/) installed, check it with the name of your file, in any terminal:
+`SHA256SUMS.txt` is uploaded with the files it lists, so it shows that a download is complete and undamaged, not where the file came from. For that, each application and license notice of the release has build provenance: a signed record of the workflow run that built it. The check needs the [GitHub CLI](https://cli.github.com/), version 2.51 or later, signed in to a GitHub account with `gh auth login`; the versions that some Linux distributions package are older. Run this command in any terminal, with the name and version of your file:
 
 ```bash
-gh attestation verify DICE-2.0.0-macOS-arm64.zip --repo thiebes/DICE --signer-workflow thiebes/DICE/.github/workflows/build-release.yml
+gh attestation verify DICE-2.0.0-macOS-arm64.zip --repo thiebes/DICE --signer-workflow thiebes/DICE/.github/workflows/build-release.yml --source-ref refs/tags/v2.0.0
 ```
 
-A file that passes was built by the Build Release workflow of this repository.
+A file that passes was built from the tag v2.0.0 by the Build Release workflow of this repository.
 
 ### Start on Windows
 
