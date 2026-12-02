@@ -88,11 +88,15 @@ jobs:
           echo "name=DICE-${version}-${RUNNER_OS}-${arch}" >> "$GITHUB_OUTPUT"
 
       # uv is pinned to a version whose SHA-256 setup-uv carries in its known
-      # list, and the cache is off so a release run cannot restore a cache
-      # written by another workflow.
+      # list, and the step accepts no other checksum. The cache is off so a
+      # release run cannot restore a cache written by another workflow.
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           version: "0.13.0"
+          # Accept only a SHA-256 checksum that this pinned setup-uv bundles
+          # for the uv version, so the checksum never comes from the server
+          # that sends the binary.
+          require-checksums: true
           enable-cache: false
 
       # See ci.yml for the source of this package list. PyInstaller's Qt hooks
