@@ -20,7 +20,7 @@ The table lists the parameters by group. "One of" means that you give exactly on
 | Plot | keys that start with `image` | No |
 | Performance | `retain profile data`, `multiprocessing` | No |
 
-Give each parameter once. The command-line interface also reads some keys in another spelling, for example `time_series` for `time series` and `mu_0` for `mean_0`; File > Open in the GUI reads only the spellings of this document. Both reject a file that gives one parameter in two spellings, even with equal values, because they would use one value and ignore the other.
+Give each parameter once. The command-line interface also reads some keys in another spelling, for example `time_series` for `time series` and `mu_0` for `mean_0`; File > Open in the GUI reads them too, and names the keys that its form cannot show. Both reject a file that gives one parameter in two spellings, even with equal values, because they would use one value and ignore the other.
 
 ## Simulation control
 
@@ -296,7 +296,7 @@ Optional parameters for the plot: the accuracy histogram, or for a simulation wi
 
 The file format of the plot.
 
-**Options:** any format that matplotlib can write, for example `'png'`, `'jpg'`, `'svg'`, `'tif'`, `'pdf'`, or `'eps'`. The case does not matter. DICE rejects another value before the simulation, with an error that lists the valid types. The GUI offers png, jpg, svg, and tif.
+**Options:** any format that matplotlib can write, for example `'png'`, `'jpg'`, `'svg'`, `'tif'`, `'pdf'`, or `'eps'`. The case does not matter. DICE rejects another value before the simulation, with an error that lists the valid types. The GUI offers png, jpg, svg, tif, pdf, and eps; when a file gives another type, the GUI names it and keeps its own.
 
 **Default:** `'png'`
 
@@ -322,7 +322,7 @@ The command-line interface and the GUI both apply these values. The GUI takes th
 
 ### `image x_lim`
 
-The limits of the D_est/D_nom axis: the x-axis of the histogram, or the y-axis of the scatter plot of a noise range.
+The limits of the D_est/D_nom axis: the x-axis of the histogram, or the y-axis of the scatter plot of a noise range. The GUI cannot show this key: it names the key when it opens the file, a run from the GUI does not use it, and a save from the GUI leaves it out.
 
 **Format:** `[low, high]`, two numbers with low < high
 

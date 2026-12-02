@@ -5,7 +5,7 @@ This module handles parameter conversion and simulation execution.
 """
 
 from pathlib import Path
-from typing import Dict, Any, Optional, Callable
+from typing import Dict, Any, List, Optional, Callable, Tuple
 
 from dice.models.estimators import ESTIMATORS, SlopeFit, get_estimator
 from dice.models.results import RunResult, MonteCarloOutput
@@ -19,6 +19,69 @@ CSV_D_SCALE_KEY = 'diffusion coefficient scale'
 
 # Keys of a parameter file whose value the form holds in a whole-number field.
 WHOLE_NUMBER_KEYS = ('number of runs', 'pixel width', 'image dpi', 'image numbins')
+
+# The spellings of the keys that the form reads: populate_gui_from_parameters,
+# parameters_for_form, and _load_per_param_units in dice_gui.dice_gui. A test
+# checks that the list holds every key those functions read. in_form_spelling
+# gives every other spelling of these parameters the spelling listed here.
+FORM_KEYS = (
+    'filename slug', 'number of runs', 'retain profile data', 'multiprocessing',
+    'length unit', 'length_unit', 'time unit', 'time_unit',
+    'amplitude_0', 'mean_0', 'FWHM_0', 'sigma_0',
+    'nominal diffusion coefficient', 'nominal lifetime (tau)', 'nominal diffusion length',
+    'noise value', 'estimate noise from data',
+    'spatial width', 'pixel width', 'time range', 'time series',
+    'image type', 'image dpi', 'image numbins', 'image width', 'image height',
+    'image font size', 'image tick length', 'image tick width',
+    'FWHM_0_unit', 'fwhm_0_unit', 'sigma_0_unit', 'mu_0_unit',
+    'diffusion_length_unit', 'diffusion length unit',
+    'diffusion_coefficient_length_unit', 'diffusion_coefficient_time_unit', 'lifetime_unit',
+    'spatial_width_unit', 'spatial width unit',
+    'time_start_unit', 'time_stop_unit', 'time_range_unit', 'time_series_unit',
+)
+
+# Image types that the image type selector shows under another name.
+IMAGE_TYPE_SPELLINGS = {'jpeg': 'jpg', 'tiff': 'tif'}
+
+
+def in_form_spelling(params: Dict[str, Any]) -> Tuple[Dict[str, Any], List[Any]]:
+    """
+    Give each key of a parameter file the spelling that the form reads.
+
+    A file may spell a key in any way that normalize_parameter_key accepts,
+    as the command-line interface does; the form reads the spellings in
+    FORM_KEYS. A file gives each parameter in one spelling only
+    (check_one_spelling_per_key), so no two keys of a file become one.
+
+    Parameters
+    ----------
+    params : dict
+        The dictionary of a parameter file.
+
+    Returns
+    -------
+    tuple of (dict, list)
+        A copy with the keys in the spelling of the form, and the keys of the
+        file that the form cannot show, in the order of the file. A noise
+        range is not among them, because opening the file warns of it, and
+        neither is a key set to None, which asks for the default that the GUI
+        uses too (for example 'image x_lim': None in the bundled example).
+    """
+    from dice.io.parameters import NOISE_RANGE_KEYS
+    from dice.models.parameter_keys import normalize_parameter_key
+
+    form_spelling = {normalize_parameter_key(key): key for key in FORM_KEYS}
+    renamed: Dict[str, Any] = {}
+    not_shown: List[Any] = []
+    for key, value in params.items():
+        form_key = key if key in FORM_KEYS else form_spelling.get(normalize_parameter_key(key))
+        if form_key is None:
+            renamed[key] = value
+            if key not in NOISE_RANGE_KEYS and value is not None:
+                not_shown.append(key)
+        else:
+            renamed[form_key] = value
+    return renamed, not_shown
 
 
 
