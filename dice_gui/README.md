@@ -59,7 +59,7 @@ The analysis acts on the results of the last simulation. It does not change the 
 ### Output
 
 - **Quick Setup**: presets for publication, presentation, and draft figures.
-- **Image Format**, **Resolution & Histogram**, **Typography**: file type (PNG, JPG, SVG, TIF), size, resolution, number of histogram bins, font size, and tick size of the accuracy histogram.
+- **Image Format**, **Resolution & Histogram**, **Typography**: file type (PNG, JPG, SVG, TIF, PDF, EPS), size, resolution, number of histogram bins, font size, and tick size of the accuracy histogram.
 - **Regenerate Plot**, **Load Results**, **Reset to Defaults**: redraw the histogram with the current settings, plot a results CSV file from an earlier run, or restore the default output settings.
 
 ### Control panel

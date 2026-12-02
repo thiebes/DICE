@@ -129,8 +129,9 @@ and Fixed give the details.
 - The GUI opens a parameters file in any spelling of its keys that the
   command-line interface accepts, for example `number_of_runs`. It names the
   keys that its form cannot show, for example `image x_lim`, which a run from
-  the GUI does not use and a save from the GUI leaves out. It writes plots as
-  pdf and eps too. A file in another spelling used to open with the GUI's own
+  the GUI does not use and a save from the GUI leaves out, and an image type
+  that it does not offer, in place of which it keeps its own. It writes plots
+  as pdf and eps too. A file in another spelling used to open with the GUI's own
   values and no message.
 - Python interface: `run_monte_carlo_simulation()` takes `noise_range`, a
   `NoiseRange` (`dice.models.parameters`), and then gives each run its own

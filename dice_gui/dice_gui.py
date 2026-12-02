@@ -1546,7 +1546,10 @@ class DiceGUI(QMainWindow):
         message = f"Parameters loaded from:\n{file_path}"
         range_key = next((key for key in NOISE_RANGE_KEYS if key in params), None)
         _, not_shown = in_form_spelling(params)
-        if range_key is None and not not_shown:
+        file_image_type = params.get('image type')
+        image_type_not_offered = (file_image_type is not None
+                                  and self._offered_image_type(file_image_type) is None)
+        if range_key is None and not not_shown and not image_type_not_offered:
             QMessageBox.information(self, "Parameters Loaded", message)
             return
 
@@ -1561,22 +1564,38 @@ class DiceGUI(QMainWindow):
                 "setting on the Experimental Conditions tab instead, and saving the parameters "
                 "from the GUI replaces the range with that setting."
             )
-        one = len(not_shown) == 1
         if not_shown:
+            one = len(not_shown) == 1
             sections.append(
                 f"The GUI cannot show {'this key' if one else 'these keys'} of the file: "
                 f"{', '.join(repr(key) for key in not_shown)}. A simulation run from the GUI does not "
                 f"use {'it' if one else 'them'}, and saving the parameters from the GUI leaves "
                 f"{'it' if one else 'them'} out."
             )
+        if image_type_not_offered:
+            sections.append(
+                f"The GUI does not offer the image type {file_image_type!r} of the file. It keeps its own "
+                f"type, {self.image_type_combo.currentText()}, which a simulation run from the GUI and a "
+                "save of the parameters use."
+            )
         if range_key is not None:
             sections.append("To simulate the noise range, run the file with the command-line interface:\n"
                             f'dice "{file_path}"')
-        else:
-            sections.append(f"To run the file with {'this key' if one else 'these keys'}, "
-                            f'use the command-line interface:\ndice "{file_path}"')
         title = "Noise Range Not Editable" if range_key is not None else "Parameters Not Shown"
         QMessageBox.warning(self, title, "\n\n".join(sections))
+
+    def _offered_image_type(self, value) -> str | None:
+        """The entry of the image type selector for a file's 'image type', or None if it has none.
+
+        The case does not matter, and 'jpeg' and 'tiff' are the selector's
+        jpg and tif. None, which asks for the default, also gives None.
+        """
+        if value is None:
+            return None
+        image_type = str(value).lower()
+        image_type = IMAGE_TYPE_SPELLINGS.get(image_type, image_type)
+        offered = [self.image_type_combo.itemText(i) for i in range(self.image_type_combo.count())]
+        return image_type if image_type in offered else None
 
     def _read_parameter_file(self, file_path: str) -> dict | None:
         """Parse a parameters.txt-format file into its dictionary.
@@ -1916,17 +1935,10 @@ class DiceGUI(QMainWindow):
             self._load_per_param_units(params)
 
             # Image settings (with defaults if not present)
-            if 'image type' in params:
-                # A type the selector does not offer is reported, as other
-                # values the form cannot hold; the case does not matter.
-                image_type = str(params['image type']).lower()
-                image_type = IMAGE_TYPE_SPELLINGS.get(image_type, image_type)
-                offered = [self.image_type_combo.itemText(i) for i in range(self.image_type_combo.count())]
-                if image_type not in offered:
-                    raise ValueError(
-                        f"'image type' {params['image type']!r} is not one of the types the GUI offers "
-                        f"({', '.join(offered)}). The command-line interface writes it."
-                    )
+            # A type the selector does not offer leaves the selector as it is;
+            # the message after a load names it.
+            image_type = self._offered_image_type(params.get('image type'))
+            if image_type is not None:
                 self.image_type_combo.setCurrentText(image_type)
             # A parameter file gives image sizes in centimeters and points, so
             # each value sets its unit selector too.

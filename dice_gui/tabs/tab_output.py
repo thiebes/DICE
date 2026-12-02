@@ -55,7 +55,9 @@ def create_tab_output_settings(main_window: "DiceGUI") -> QWidget:
         "- PNG: Best for general use, lossless compression (recommended)\n"
         "- JPG: Smaller files but lossy compression\n"
         "- SVG: Vector format, scalable, ideal for publications\n"
-        "- TIF: Uncompressed, maximum quality"
+        "- TIF: Uncompressed, maximum quality\n"
+        "- PDF: Vector format for documents and publications\n"
+        "- EPS: Vector format for older publishing tools; no transparency"
     )
     file_type_label = QLabel("File &Type:")
     add_keyboard_shortcut_to_label(file_type_label, main_window.image_type_combo)

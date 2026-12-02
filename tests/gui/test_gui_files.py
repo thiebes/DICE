@@ -661,7 +661,8 @@ class TestKeySpellingsAndKeysNotShown:
         assert ("The GUI cannot show these keys of the file: 'image x_lim', 'output_diffusion_length_unit'. "
                 "A simulation run from the GUI does not use them, and saving the parameters from the GUI "
                 "leaves them out.") in text
-        assert f'To run the file with these keys, use the command-line interface:\ndice "{path}"' in text
+        # The command-line interface does not read every such key either, so it is not suggested.
+        assert 'dice "' not in text
         assert window.num_runs_spin.value() == 37
         assert window.windowTitle() == "DICE - [not_shown.txt]"
 
@@ -683,6 +684,32 @@ class TestKeySpellingsAndKeysNotShown:
                 "not use it, and saving the parameters from the GUI leaves it out.") in text
         assert text.count("'noise range, reciprocal'") == 1
         assert text.count(f'dice "{path}"') == 1
+
+    @pytest.mark.parametrize("given", ["webp", "bmp", 5])
+    def test_image_type_the_gui_does_not_offer_is_named_and_its_own_kept(self, window, dialogs, work_dir, given):
+        window.image_type_combo.setCurrentText("svg")
+        path = _write_quick_test_variant(work_dir, "other_type", {"image type": given, "number of runs": 37})
+
+        _open_via_menu(window, dialogs, path)
+
+        assert dialogs.titles("warning") == ["Parameters Not Shown"]
+        assert (f"The GUI does not offer the image type {given!r} of the file. It keeps its own type, svg, "
+                "which a simulation run from the GUI and a save of the parameters use.") in dialogs.texts("warning")[0]
+        assert window.num_runs_spin.value() == 37
+        assert window.image_type_combo.currentText() == "svg"
+        saved = work_dir / "saved.txt"
+        _save_as_via_menu(window, dialogs, saved)
+        assert ast.literal_eval(saved.read_text())["image type"] == "svg"
+
+    def test_image_type_none_keeps_the_gui_type_without_a_message(self, window, dialogs, work_dir):
+        window.image_type_combo.setCurrentText("svg")
+        path = _write_quick_test_variant(work_dir, "type_none", {"image type": None})
+
+        _open_via_menu(window, dialogs, path)
+
+        assert dialogs.titles("information") == ["Parameters Loaded"]
+        assert dialogs.titles("warning") == []
+        assert window.image_type_combo.currentText() == "svg"
 
     @pytest.mark.parametrize("given, shown", [("pdf", "pdf"), ("EPS", "eps"), ("jpeg", "jpg"), ("tiff", "tif")])
     def test_image_type_survives_a_save_and_reopen(self, window, dialogs, work_dir, given, shown):
@@ -767,8 +794,6 @@ class TestFileThatCannotBeLoaded:
         # The command-line interface rejects it too; the form would show one of the two.
         ({"time_range": [0, 1, 5]}, "'time range' and 'time_range' are spellings of one parameter. Give each "
                                     "parameter once, in one spelling."),
-        ({"image type": "webp"}, "'image type' 'webp' is not one of the types the GUI offers "
-                                 "(png, jpg, svg, tif, pdf, eps). The command-line interface writes it."),
         # This one fails after the first fields of the form are filled.
         ({"number of runs": 7, "estimate noise from data": 5}, ""),
     ])
