@@ -58,7 +58,7 @@ def test_example_profile_gives_the_fft_cnr_estimate(client, separator: str) -> N
     response = client.post("/", data={"values": values})
 
     assert response.status_code == 200
-    assert f"Contrast-to-noise estimate: {expected}" in response.get_data(as_text=True)
+    assert f"Contrast-to-noise estimate: {expected:.2f}</h3>" in response.get_data(as_text=True)
 
 
 @pytest.mark.parametrize("scale, offset", [(1.0 / 1530.0, 0.0), (1.0, 500.0)])
@@ -74,7 +74,27 @@ def test_estimate_does_not_depend_on_normalization_or_background(
 
     text = response.get_data(as_text=True)
     reported = float(text.split("Contrast-to-noise estimate: ")[1].split("<")[0])
-    assert reported == pytest.approx(expected, rel=1e-9)
+    assert reported == pytest.approx(expected, abs=0.005)
+
+
+def test_narrow_peak_gets_a_note(client) -> None:
+    """The example profile's peak is about 4.6 values wide, below the 9 that fft-cnr needs."""
+    values = ",".join(str(value) for value in np.loadtxt(EXAMPLE_PROFILE, delimiter=",").tolist())
+
+    text = client.post("/", data={"values": values}).get_data(as_text=True)
+
+    assert ("The peak is 4.6 values wide at half maximum. For peaks narrower than about 9 values, "
+            "fft-cnr overestimates the noise, so this estimate is probably too low.") in text
+
+
+def test_wide_peak_gets_no_note(client, web_app_module, monkeypatch) -> None:
+    monkeypatch.setattr(web_app_module, "peak_fwhm_samples", lambda values: 12.0)
+    values = ",".join(str(value) for value in np.loadtxt(EXAMPLE_PROFILE, delimiter=",").tolist())
+
+    text = client.post("/", data={"values": values}).get_data(as_text=True)
+
+    assert "Contrast-to-noise estimate: " in text
+    assert "values wide at half maximum" not in text
 
 
 @pytest.mark.parametrize(

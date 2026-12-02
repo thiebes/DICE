@@ -3,7 +3,8 @@
 {% block title %}Result{% endblock %}
 
 {% block content %}
-<h3>Contrast-to-noise estimate: {{ result }}</h3>
+<h3>Contrast-to-noise estimate: {{ cnr }}</h3>
+{% if narrow_peak_note %}<p>{{ narrow_peak_note }}</p>{% endif %}
 <p><a href="/">Try again</a></p>
 <p>Download the open-source code for the full DICE application here:<br />
 <a href="https://github.com/thiebes/DICE" target="_blank">https://github.com/thiebes/DICE</a></p>
