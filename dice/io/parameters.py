@@ -337,7 +337,9 @@ def handle_time_parameters(parameters_dictionary: Dict[str, Any]) -> None:
     time_key = 'time series' if 'time series' in parameters_dictionary else 'time_series'
     first_time = float(np.min(parameters_dictionary[time_key]))
     if first_time < 0:
-        raise ValueError(f"The time axis starts at {first_time:g}; every time must be 0 or greater.")
+        if unique_time_key in ('time range', 'time_range'):
+            raise ValueError(f"The start of 'time range' ({first_time:g}) must be 0 or greater.")
+        raise ValueError(f"'time series' starts at {first_time:g}; every time must be 0 or greater.")
 
 
 def narrow_peak_warning(profile: Sequence[float], source: str) -> Optional[str]:
