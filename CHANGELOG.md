@@ -222,6 +222,8 @@ and Fixed give the details.
   simulated profiles; the scripts are not part of the repository. The test
   suite checks only that the summary reports the CNR that fft-cnr gives for
   the example profile.
+  The web app shows the CNR to two decimals, with a note when the peak is
+  narrower than about 9 values.
 - Behavior change: `mean_0` must lie in the central 40% of the spatial
   window, which is where the Gaussian fit looks for the center of a profile.
   A profile centered outside it was fitted with its center held at the

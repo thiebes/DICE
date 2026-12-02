@@ -7,7 +7,7 @@ A hosted copy is available at <https://dice-thiebes.pythonanywhere.com/>. No ins
 ## Features
 
 - Accepts comma-separated or space-separated lists of values.
-- Reports the CNR estimate.
+- Reports the CNR estimate to two decimals, with a note when the peak is too narrow for fft-cnr to estimate the noise well.
 - Displays an error message if the input is not a list of numbers.
 - Provides citations and links to the source code and the publication.
 
