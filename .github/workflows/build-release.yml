@@ -313,6 +313,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      # Sign and store the build provenance of the released files.
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -332,3 +335,10 @@ jobs:
           # --clobber lets a rerun of this job replace assets that a failed
           # attempt uploaded; a rerun uploads the same run's build artifacts.
           gh release upload "$RELEASE_TAG" DICE-* SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
+      # Build provenance: a signed record that this workflow run built each
+      # file, which users check with gh attestation verify. It comes after the
+      # upload, so that a failure here leaves the release with its files; a
+      # rerun of this job uploads the same files again and attests them.
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: release/DICE-*

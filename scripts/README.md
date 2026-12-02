@@ -75,7 +75,7 @@ A version is `X.Y.Z` for a release, or `X.Y.Z.devN` for a development version. T
 7. Commit the changes: `git add -A && git commit -m "Bump version to X.Y.Z"`.
 8. Tag the release: `git tag -a vX.Y.Z -m "Release vX.Y.Z"`.
 9. Push the commit and the tag: `git push && git push --tags`.
-10. On GitHub, publish a release for the tag. Publishing it, not pushing the tag, starts `.github/workflows/build-release.yml`, which builds the standalone executables and attaches them, their license notices, and `SHA256SUMS.txt` to the release.
+10. On GitHub, publish a release for the tag. Publishing it, not pushing the tag, starts `.github/workflows/build-release.yml`, which builds the standalone executables and attaches them, their license notices, and `SHA256SUMS.txt` to the release. When it has finished, download one file and check it with the `gh attestation verify` command in `docs/installation.md`.
 11. When the first change for the next release is merged, set its development version, for example `python scripts/bump_version.py X.Y.Z.dev0` with the next version as `X.Y.Z`, and run `uv lock`.
 
 #### Version format
