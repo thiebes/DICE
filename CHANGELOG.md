@@ -131,7 +131,8 @@ and Fixed give the details.
   noise level; `MonteCarloOutput.noise_range` records it.
 - Standalone GUI applications for Windows (x86_64), macOS (Apple silicon
   and Intel), and Linux (x86_64), built with PyInstaller when a GitHub
-  release is published, with SHA-256 checksums in `SHA256SUMS.txt`. They need
+  release is published, with SHA-256 checksums in `SHA256SUMS.txt` and build
+  provenance that `gh attestation verify` checks. They need
   no Python installation and run simulations in parallel on all CPU cores.
   `docs/installation.md` describes how to download, check, and start them.
   The release workflow tests each packaged application with `--self-test`,

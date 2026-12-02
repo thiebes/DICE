@@ -147,6 +147,14 @@ sha256sum -c --ignore-missing SHA256SUMS.txt
 
 On macOS and Linux, a match prints the file name followed by `OK`. Any other result, such as `FAILED` or `MISMATCH`, means that the file is damaged or is not the released file. Delete it and download it again.
 
+`SHA256SUMS.txt` is uploaded with the files it lists, so it shows that a download is complete and undamaged, not where the file came from. For that, every file of the release has build provenance: a signed record of the workflow run that built it. With the [GitHub CLI](https://cli.github.com/) installed, check it with the name of your file, in any terminal:
+
+```bash
+gh attestation verify DICE-2.0.0-macOS-arm64.zip --repo thiebes/DICE --signer-workflow thiebes/DICE/.github/workflows/build-release.yml
+```
+
+A file that passes was built by the Build Release workflow of this repository.
+
 ### Start on Windows
 
 Double-click the `.exe` file. Because the file has no code signature, Microsoft Defender SmartScreen can show the message "Windows protected your PC". Select **More info**, check that the app name is the file you verified, and select **Run anyway**. Your browser can also warn about the download; choose the option that keeps the file.
