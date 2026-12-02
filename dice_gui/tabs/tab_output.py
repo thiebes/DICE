@@ -48,7 +48,7 @@ def create_tab_output_settings(main_window: "DiceGUI") -> QWidget:
 
     # Image type
     main_window.image_type_combo = QComboBox()
-    main_window.image_type_combo.addItems(["png", "jpg", "svg", "tif"])
+    main_window.image_type_combo.addItems(["png", "jpg", "svg", "tif", "pdf", "eps"])
     main_window.image_type_combo.setCurrentText("png")
     main_window.image_type_combo.setToolTip(
         "File format for saved plots.\n\n"

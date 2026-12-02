@@ -27,7 +27,7 @@ from dice_gui.validators import (
     validate_file_path, validate_filename_slug,
     calculate_pixel_size
 )
-from dice_gui.dice_interface import DiceInterface, parameters_for_form
+from dice_gui.dice_interface import IMAGE_TYPE_SPELLINGS, DiceInterface, in_form_spelling, parameters_for_form
 from dice_gui.tabs.base import set_spin_value
 from dice_gui.output_location import output_root
 from dice_gui.styles import DiceTheme, apply_theme
@@ -1545,22 +1545,38 @@ class DiceGUI(QMainWindow):
 
         message = f"Parameters loaded from:\n{file_path}"
         range_key = next((key for key in NOISE_RANGE_KEYS if key in params), None)
-        if range_key is None:
+        _, not_shown = in_form_spelling(params)
+        if range_key is None and not not_shown:
             QMessageBox.information(self, "Parameters Loaded", message)
-        else:
+            return
+
+        sections = [message]
+        if range_key is not None:
             # The GUI has no noise-range control, so say that it runs with its
             # own noise setting instead.
-            QMessageBox.warning(
-                self, "Noise Range Not Editable",
-                f"{message}\n\n"
+            sections.append(
                 f"This file sets '{range_key}': {params[range_key]!r}, which gives each run "
                 "its own noise level, drawn at random from the range. The GUI cannot show, "
                 "edit, or run a noise range. A simulation run from the GUI uses the noise "
                 "setting on the Experimental Conditions tab instead, and saving the parameters "
-                "from the GUI replaces the range with that setting.\n\n"
-                "To simulate the noise range, run the file with the command-line interface:\n"
-                f'dice "{file_path}"'
+                "from the GUI replaces the range with that setting."
             )
+        one = len(not_shown) == 1
+        if not_shown:
+            sections.append(
+                f"The GUI cannot show {'this key' if one else 'these keys'} of the file: "
+                f"{', '.join(repr(key) for key in not_shown)}. A simulation run from the GUI does not "
+                f"use {'it' if one else 'them'}, and saving the parameters from the GUI leaves "
+                f"{'it' if one else 'them'} out."
+            )
+        if range_key is not None:
+            sections.append("To simulate the noise range, run the file with the command-line interface:\n"
+                            f'dice "{file_path}"')
+        else:
+            sections.append(f"To run the file with {'this key' if one else 'these keys'}, "
+                            f'use the command-line interface:\ndice "{file_path}"')
+        title = "Noise Range Not Editable" if range_key is not None else "Parameters Not Shown"
+        QMessageBox.warning(self, title, "\n\n".join(sections))
 
     def _read_parameter_file(self, file_path: str) -> dict | None:
         """Parse a parameters.txt-format file into its dictionary.
@@ -1568,7 +1584,8 @@ class DiceGUI(QMainWindow):
         A relative 'estimate noise from data' path is resolved against the
         file's folder, as the command-line interface resolves it. A file
         that names a measured profile on a network or device path is loaded only if
-        the user agrees; None means the user declined.
+        the user agrees; None means the user declined. The keys come back in
+        the spelling that the form reads (in_form_spelling).
         """
         import ast
         from dice.io.parameters import network_paths, read_parameters_text, resolve_noise_data_path
@@ -1578,21 +1595,14 @@ class DiceGUI(QMainWindow):
         if not isinstance(params, dict):
             raise ValueError("The file does not hold a parameters dictionary.")
         # The command-line interface rejects such a file too, and the form
-        # would show one of the two values without saying so. The form reads
-        # only the spellings of the parameter reference, so the message says
-        # which one to keep.
-        try:
-            check_one_spelling_per_key(params)
-        except ValueError as error:
-            raise ValueError(
-                f"{error} The GUI reads the spelling of the parameter reference (docs/parameters.md), "
-                "for example 'time range' and 'mean_0', and ignores the others."
-            ) from error
+        # would show one of the two values without saying so.
+        check_one_spelling_per_key(params)
         # Asked before the form checks the file, which would open the path.
         for _, path in network_paths(params):
             if not self._confirm_network_path(path):
                 return None
-        return resolve_noise_data_path(params, Path(file_path).parent)
+        renamed, _ = in_form_spelling(resolve_noise_data_path(params, Path(file_path).parent))
+        return renamed
 
     def _confirm_network_path(self, path: str) -> bool:
         """Ask whether to load a parameters file that names a measured profile on a network or device path."""
@@ -1907,7 +1917,17 @@ class DiceGUI(QMainWindow):
 
             # Image settings (with defaults if not present)
             if 'image type' in params:
-                self.image_type_combo.setCurrentText(params['image type'])
+                # A type the selector does not offer is reported, as other
+                # values the form cannot hold; the case does not matter.
+                image_type = str(params['image type']).lower()
+                image_type = IMAGE_TYPE_SPELLINGS.get(image_type, image_type)
+                offered = [self.image_type_combo.itemText(i) for i in range(self.image_type_combo.count())]
+                if image_type not in offered:
+                    raise ValueError(
+                        f"'image type' {params['image type']!r} is not one of the types the GUI offers "
+                        f"({', '.join(offered)}). The command-line interface writes it."
+                    )
+                self.image_type_combo.setCurrentText(image_type)
             # A parameter file gives image sizes in centimeters and points, so
             # each value sets its unit selector too.
             for key, spin, unit_combo, unit in (

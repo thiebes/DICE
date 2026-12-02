@@ -182,7 +182,7 @@ class TestDefaultValues:
     def test_output_settings_tab(self, window):
         assert window.preset_combo.currentText() == "Custom"
         assert [window.image_type_combo.itemText(i) for i in range(window.image_type_combo.count())] == [
-            "png", "jpg", "svg", "tif",
+            "png", "jpg", "svg", "tif", "pdf", "eps",
         ]
         assert window.image_dpi_spin.value() == 300
         assert window.image_numbins_spin.value() == 35

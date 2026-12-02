@@ -296,7 +296,7 @@ Optional parameters for the plot: the accuracy histogram, or for a simulation wi
 
 The file format of the plot.
 
-**Options:** any format that matplotlib can write, for example `'png'`, `'jpg'`, `'svg'`, `'tif'`, `'pdf'`, or `'eps'`. The case does not matter. DICE rejects another value before the simulation, with an error that lists the valid types. The GUI offers png, jpg, svg, and tif.
+**Options:** any format that matplotlib can write, for example `'png'`, `'jpg'`, `'svg'`, `'tif'`, `'pdf'`, or `'eps'`. The case does not matter. DICE rejects another value before the simulation, with an error that lists the valid types. The GUI offers png, jpg, svg, tif, pdf, and eps.
 
 **Default:** `'png'`
 
@@ -322,7 +322,7 @@ The command-line interface and the GUI both apply these values. The GUI takes th
 
 ### `image x_lim`
 
-The limits of the D_est/D_nom axis: the x-axis of the histogram, or the y-axis of the scatter plot of a noise range.
+The limits of the D_est/D_nom axis: the x-axis of the histogram, or the y-axis of the scatter plot of a noise range. The GUI cannot show this key: it names the key when it opens the file, a run from the GUI does not use it, and a save from the GUI leaves it out.
 
 **Format:** `[low, high]`, two numbers with low < high
 

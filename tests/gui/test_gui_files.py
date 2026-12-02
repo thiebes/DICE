@@ -5,7 +5,10 @@ unsaved-changes prompts, and how load errors are reported.
 
 from __future__ import annotations
 
+import ast
+import inspect
 import os
+import textwrap
 import shutil
 from pathlib import Path, PureWindowsPath
 
@@ -14,6 +17,7 @@ import pytest
 from PyQt6.QtWidgets import QMessageBox
 
 from dice.io.parameters import is_network_path, open_parameters, parameter_parser
+from dice.models.parameter_keys import normalize_parameter_key
 from dice.utils.units import global_length_unit, global_time_unit, resolve_units
 from dice_gui import dice_gui as dice_gui_window
 from dice_gui.dice_interface import DiceInterface
@@ -620,6 +624,122 @@ class TestFilesTheCommandLineAccepts:
         assert _engine_parameters(window) == before
 
 
+class TestKeySpellingsAndKeysNotShown:
+    """A file opens with any spelling the command-line interface accepts, and names the keys the form cannot show."""
+
+    def test_other_spellings_fill_the_form_as_the_documented_ones(self, qtbot, window, dialogs, work_dir):
+        from dice_gui.dice_gui import DiceGUI
+
+        documented = read_example("quick_test.txt") | {"number of runs": 37, "noise value": 0.031}
+        other = {normalize_parameter_key(key): value for key, value in documented.items()}
+        assert len(set(documented) - set(other)) >= 10
+        (work_dir / "documented.txt").write_text(repr(documented), encoding="utf-8")
+        (work_dir / "other.txt").write_text(repr(other), encoding="utf-8")
+        second = DiceGUI()
+        qtbot.addWidget(second)
+
+        _open_via_menu(window, dialogs, work_dir / "documented.txt")
+        _open_via_menu(second, dialogs, work_dir / "other.txt")
+
+        assert dialogs.titles("information") == ["Parameters Loaded", "Parameters Loaded"]
+        assert dialogs.titles("warning") == []
+        assert second.num_runs_spin.value() == 37
+        assert second.collect_parameters() == window.collect_parameters()
+
+    def test_keys_the_form_cannot_show_are_named_and_left_out_of_a_save(self, window, dialogs, work_dir):
+        # A key set to None asks for the default, which the GUI uses too, so it is not named.
+        path = _write_quick_test_variant(work_dir, "not_shown", {
+            "image x_lim": [0.5, 1.5], "output_diffusion_length_unit": "nanometer", "number of runs": 37,
+            "image y_lim": None})
+
+        _open_via_menu(window, dialogs, path)
+
+        assert dialogs.titles("information") == []
+        assert dialogs.titles("warning") == ["Parameters Not Shown"]
+        [text] = dialogs.texts("warning")
+        assert f"Parameters loaded from:\n{path}" in text
+        assert ("The GUI cannot show these keys of the file: 'image x_lim', 'output_diffusion_length_unit'. "
+                "A simulation run from the GUI does not use them, and saving the parameters from the GUI "
+                "leaves them out.") in text
+        assert f'To run the file with these keys, use the command-line interface:\ndice "{path}"' in text
+        assert window.num_runs_spin.value() == 37
+        assert window.windowTitle() == "DICE - [not_shown.txt]"
+
+        saved = work_dir / "saved.txt"
+        _save_as_via_menu(window, dialogs, saved)
+        assert {"image x_lim", "output_diffusion_length_unit"}.isdisjoint(ast.literal_eval(saved.read_text()))
+
+    def test_noise_range_and_a_key_not_shown_share_one_message(self, window, dialogs, work_dir):
+        path = _write_quick_test_variant(
+            work_dir, "range_and_limits",
+            {"noise range, reciprocal": [0.005, 0.1], "image x_lim": [0.5, 1.5]}, remove=("noise value",))
+
+        _open_via_menu(window, dialogs, path)
+
+        assert dialogs.titles("warning") == ["Noise Range Not Editable"]
+        [text] = dialogs.texts("warning")
+        assert "The GUI cannot show, edit, or run a noise range." in text
+        assert ("The GUI cannot show this key of the file: 'image x_lim'. A simulation run from the GUI does "
+                "not use it, and saving the parameters from the GUI leaves it out.") in text
+        assert text.count("'noise range, reciprocal'") == 1
+        assert text.count(f'dice "{path}"') == 1
+
+    @pytest.mark.parametrize("given, shown", [("pdf", "pdf"), ("EPS", "eps"), ("jpeg", "jpg"), ("tiff", "tif")])
+    def test_image_type_survives_a_save_and_reopen(self, window, dialogs, work_dir, given, shown):
+        path = _write_quick_test_variant(work_dir, "image_type", {"image type": given})
+
+        _open_via_menu(window, dialogs, path)
+        assert window.image_type_combo.currentText() == shown
+        saved = work_dir / "saved.txt"
+        _save_as_via_menu(window, dialogs, saved)
+        _open_via_menu(window, dialogs, saved)
+
+        assert ast.literal_eval(saved.read_text())["image type"] == shown
+        assert window.image_type_combo.currentText() == shown
+        assert dialogs.titles("warning") == [] and dialogs.titles("critical") == []
+
+
+def _keys_read_by(function) -> set:
+    """The string keys a function reads from its dictionary of parameters, found in its source."""
+    names = {"params", "prepared", "parameters"}
+    keys = set()
+
+    def string(node):
+        return node.value if isinstance(node, ast.Constant) and isinstance(node.value, str) else None
+
+    for node in ast.walk(ast.parse(textwrap.dedent(inspect.getsource(function)))):
+        if isinstance(node, ast.Compare) and isinstance(node.ops[0], (ast.In, ast.NotIn)) \
+                and isinstance(node.comparators[0], ast.Name) and node.comparators[0].id in names:
+            keys.add(string(node.left))
+        elif isinstance(node, ast.Subscript) and isinstance(node.value, ast.Name) and node.value.id in names:
+            keys.add(string(node.slice))
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) \
+                and node.func.attr in ("get", "pop") and isinstance(node.func.value, ast.Name) \
+                and node.func.value.id in names:
+            keys.add(string(node.args[0]))
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "_set_combo":
+            keys.update(string(argument) for argument in node.args[1:])
+        elif isinstance(node, ast.For) and isinstance(node.iter, ast.Tuple):
+            keys.update(string(row.elts[0]) for row in node.iter.elts if isinstance(row, ast.Tuple))
+    return keys - {None}
+
+
+def test_form_keys_are_the_keys_the_form_reads():
+    """FORM_KEYS decides which keys a load renames and which it names, so it must match the readers."""
+    from dice.utils import units
+    from dice_gui import dice_interface
+    from dice_gui.dice_gui import DiceGUI
+
+    read = set(dice_interface.WHOLE_NUMBER_KEYS)
+    for function in (DiceGUI.populate_gui_from_parameters, DiceGUI._load_per_param_units,
+                     dice_interface.parameters_for_form, units.global_length_unit, units.global_time_unit):
+        read |= _keys_read_by(function)
+
+    # The search finds keys of each kind of read, so the comparison is not empty.
+    assert {"number of runs", "image tick width", "time_stop_unit", "length unit", "time_range_unit"} <= read
+    assert set(dice_interface.FORM_KEYS) == read
+
+
 class TestFileThatCannotBeLoaded:
     """A file the form cannot show is reported, and the form, title and save target stay as they were."""
 
@@ -646,8 +766,9 @@ class TestFileThatCannotBeLoaded:
         ({"time_range_unit": "fortnight"}, "fortnight"),
         # The command-line interface rejects it too; the form would show one of the two.
         ({"time_range": [0, 1, 5]}, "'time range' and 'time_range' are spellings of one parameter. Give each "
-                                    "parameter once, in one spelling. The GUI reads the spelling of the parameter "
-                                    "reference"),
+                                    "parameter once, in one spelling."),
+        ({"image type": "webp"}, "'image type' 'webp' is not one of the types the GUI offers "
+                                 "(png, jpg, svg, tif, pdf, eps). The command-line interface writes it."),
         # This one fails after the first fields of the form are filled.
         ({"number of runs": 7, "estimate noise from data": 5}, ""),
     ])
