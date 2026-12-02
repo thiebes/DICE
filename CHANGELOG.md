@@ -210,13 +210,13 @@ and Fixed give the details.
   4.6 pixels wide at half maximum, gives a CNR of 8.9, where 1.2.0 gave 176.
   The residuals of a Gaussian fit to that profile give a CNR of 59, so
   neither estimator is close for a peak that narrow: 1.2.0 read it three
-  times too high, and 2.0.0 reads it more than six times too low and warns. The web app
-  shows the CNR to two decimals, with a note when the peak is narrower than
-  about 9 values.
+  times too high, and 2.0.0 reads it more than six times too low and warns.
   The percentages are one-time measurements made for this release on
   simulated profiles; the scripts are not part of the repository. The test
   suite checks only that the summary reports the CNR that fft-cnr gives for
   the example profile.
+  The web app shows the CNR to two decimals, with a note when the peak is
+  narrower than about 9 values.
 - Behavior change: `mean_0` must lie in the central 40% of the spatial
   window, which is where the Gaussian fit looks for the center of a profile.
   A profile centered outside it was fitted with its center held at the
