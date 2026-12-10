@@ -90,7 +90,7 @@ jobs:
       # uv is pinned to a version whose SHA-256 setup-uv carries in its known
       # list, and the step accepts no other checksum. The cache is off so a
       # release run cannot restore a cache written by another workflow.
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.0"
           # Accept only a SHA-256 checksum that this pinned setup-uv bundles
